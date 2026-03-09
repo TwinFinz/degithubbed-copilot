@@ -887,6 +887,10 @@ export namespace ConfigKey {
 	export const TestGenerationInstructions = defineSetting('chat.testGeneration.instructions', ConfigType.Simple, [] as CodeGenerationInstruction[]);
 	export const CommitMessageGenerationInstructions = defineSetting('chat.commitMessageGeneration.instructions', ConfigType.Simple, [] as CommitMessageGenerationInstruction[]);
 	export const PullRequestDescriptionGenerationInstructions = defineSetting('chat.pullRequestDescriptionGeneration.instructions', ConfigType.Simple, [] as CommitMessageGenerationInstruction[]);
+	export const PullRequestTitleGenerationModel = defineSetting<string>('chat.pullRequestDescriptionGeneration.titleModel', ConfigType.Simple, '');
+	export const ChatSummaryGenerationModel = defineSetting<string>('chat.summaryGeneration.model', ConfigType.Simple, '');
+	export const ExternalOnlyModeEnabled = defineSetting<boolean>('chat.externalOnly.enabled', ConfigType.Simple, false);
+	export const ExternalDefaultModel = defineSetting<string>('chat.externalOnly.defaultModel', ConfigType.Simple, '');
 	/** Whether new flows around setting up tests are enabled */
 	export const SetupTests = defineSetting<boolean>('chat.setupTests.enabled', ConfigType.Simple, true);
 	/** Whether the Copilot TypeScript context provider is enabled and if how */
