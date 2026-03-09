@@ -7,6 +7,7 @@ import { RenderPromptResult } from '@vscode/prompt-tsx';
 import { IAuthenticationService } from '../../../platform/authentication/common/authentication';
 import { ChatFetchResponseType, ChatLocation } from '../../../platform/chat/common/commonTypes';
 import { IConversationOptions } from '../../../platform/chat/common/conversationOptions';
+import { ConfigKey, IConfigurationService } from '../../../platform/configuration/common/configurationService';
 import { IEndpointProvider } from '../../../platform/endpoint/common/endpointProvider';
 import { IIgnoreService } from '../../../platform/ignore/common/ignoreService';
 import { ILogService } from '../../../platform/log/common/logService';
@@ -27,6 +28,7 @@ export class GitHubPullRequestTitleAndDescriptionGenerator implements TitleAndDe
 	constructor(
 		@ILogService protected readonly logService: ILogService,
 		@IConversationOptions private readonly options: IConversationOptions,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IIgnoreService private readonly ignoreService: IIgnoreService,
 		@IEndpointProvider private readonly endpointProvider: IEndpointProvider,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
@@ -80,7 +82,8 @@ export class GitHubPullRequestTitleAndDescriptionGenerator implements TitleAndDe
 		const issues: { reference: string; content: string }[] | undefined = context.issues;
 		const template: string | undefined = context.template;
 
-		const endpoint = await this.endpointProvider.getChatEndpoint('copilot-fast');
+		const selectedTitleModel = this.configurationService.getConfig(ConfigKey.PullRequestTitleGenerationModel);
+		const endpoint = await this.endpointProvider.getChatEndpoint(selectedTitleModel || 'copilot-fast');
 		const charLimit = Math.floor((endpoint.modelMaxPromptTokens * 4) / 3);
 
 		const prompt = await this.createPRTitleAndDescriptionPrompt(commitMessages, patches, issues, template, charLimit);
@@ -189,7 +192,8 @@ export class GitHubPullRequestTitleAndDescriptionGenerator implements TitleAndDe
 			}
 		}
 
-		const endpoint = await this.endpointProvider.getChatEndpoint('copilot-fast');
+		const selectedTitleModel = this.configurationService.getConfig(ConfigKey.PullRequestTitleGenerationModel);
+		const endpoint = await this.endpointProvider.getChatEndpoint(selectedTitleModel || 'copilot-fast');
 		const promptRenderer = PromptRenderer.create(this.instantiationService, endpoint, GitHubPullRequestPrompt, { commitMessages, issues, patches, template });
 		return promptRenderer.render(undefined, undefined);
 	}

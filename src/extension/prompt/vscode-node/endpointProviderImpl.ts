@@ -3,7 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { LanguageModelChat, type ChatRequest } from 'vscode';
+import { lm, LanguageModelChat, type ChatRequest } from 'vscode';
 import { IAuthenticationService } from '../../../platform/authentication/common/authentication';
 import { IConfigurationService } from '../../../platform/configuration/common/configurationService';
 import { ChatEndpointFamily, EmbeddingsEndpointFamily, IChatModelInformation, ICompletionModelInformation, IEmbeddingModelInformation, IEndpointProvider } from '../../../platform/endpoint/common/endpointProvider';
@@ -65,6 +65,11 @@ export class ProductionEndpointProvider extends Disposable implements IEndpointP
 	async getChatEndpoint(requestOrFamilyOrModel: LanguageModelChat | ChatRequest | ChatEndpointFamily): Promise<IChatEndpoint> {
 		this._logService.trace(`Resolving chat model`);
 
+		const externalOnlyModeEnabled = this._configService.getConfig(ConfigKey.ExternalOnlyModeEnabled);
+		if (externalOnlyModeEnabled) {
+			return this.getExternalOnlyEndpoint(requestOrFamilyOrModel);
+		}
+
 		if (typeof requestOrFamilyOrModel === 'string') {
 			const modelMetadata = await this._modelFetcher.getChatModelFromFamily(requestOrFamilyOrModel);
 			return this.getOrCreateChatEndpointInstance(modelMetadata!);
@@ -92,6 +97,29 @@ export class ProductionEndpointProvider extends Disposable implements IEndpointP
 		const modelMetadata = await this._modelFetcher.getChatModelFromApiModel(model);
 		// If we fail to resolve a model since this is panel we give copilot base. This really should never happen as the picker is powered by the same service.
 		return modelMetadata ? this.getOrCreateChatEndpointInstance(modelMetadata) : this.getChatEndpoint('copilot-base');
+	}
+
+
+	private async getExternalOnlyEndpoint(requestOrFamilyOrModel: LanguageModelChat | ChatRequest | ChatEndpointFamily): Promise<IChatEndpoint> {
+		const configuredModelId = this._configService.getConfig(ConfigKey.ExternalDefaultModel)?.trim();
+		const requestedModel = typeof requestOrFamilyOrModel === 'string'
+			? undefined
+			: ('model' in requestOrFamilyOrModel ? requestOrFamilyOrModel.model : requestOrFamilyOrModel);
+		const allModels = await lm.selectChatModels();
+
+		const selectedModel = requestedModel && requestedModel.vendor !== 'copilot'
+			? allModels.find(model => model.id === requestedModel.id && model.vendor !== 'copilot')
+			: undefined;
+		const configuredModel = configuredModelId
+			? allModels.find(model => model.id === configuredModelId && model.vendor !== 'copilot')
+			: undefined;
+		const firstNonCopilotModel = selectedModel ?? configuredModel ?? allModels.find(model => model.vendor !== 'copilot');
+
+		if (!firstNonCopilotModel) {
+			throw new Error('External-only mode is enabled but no non-Copilot chat models are available. Configure an external provider and model first.');
+		}
+
+		return this._instantiationService.createInstance(ExtensionContributedChatEndpoint, firstNonCopilotModel);
 	}
 
 	async getEmbeddingsEndpoint(family?: EmbeddingsEndpointFamily): Promise<IEmbeddingsEndpoint> {

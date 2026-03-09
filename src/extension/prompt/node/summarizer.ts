@@ -6,6 +6,7 @@
 import { Raw } from '@vscode/prompt-tsx';
 import type * as vscode from 'vscode';
 import { ChatFetchResponseType, ChatLocation } from '../../../platform/chat/common/commonTypes';
+import { ConfigKey, IConfigurationService } from '../../../platform/configuration/common/configurationService';
 import { IEndpointProvider } from '../../../platform/endpoint/common/endpointProvider';
 import { ILogService } from '../../../platform/log/common/logService';
 import { IInstantiationService } from '../../../util/vs/platform/instantiation/common/instantiation';
@@ -21,6 +22,7 @@ export class ChatSummarizerProvider implements vscode.ChatSummarizer {
 	constructor(
 		@ILogService private readonly logService: ILogService,
 		@IEndpointProvider private endpointProvider: IEndpointProvider,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) { }
 
@@ -34,7 +36,8 @@ export class ChatSummarizerProvider implements vscode.ChatSummarizer {
 			return '';
 		}
 
-		const endpoint = await this.endpointProvider.getChatEndpoint('copilot-fast');
+		const selectedSummaryModel = this.configurationService.getConfig(ConfigKey.ChatSummaryGenerationModel);
+		const endpoint = await this.endpointProvider.getChatEndpoint(selectedSummaryModel || 'copilot-fast');
 		const promptContext: IBuildPromptContext = {
 			requestId: 'chat-summary',
 			query: '',

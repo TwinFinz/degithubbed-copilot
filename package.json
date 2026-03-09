@@ -3517,6 +3517,31 @@
 							"experimental"
 						]
 					},
+
+					"github.copilot.chat.pullRequestDescriptionGeneration.titleModel": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "%github.copilot.config.pullRequestDescriptionGeneration.titleModel%",
+						"scope": "machine-overridable"
+					},
+					"github.copilot.chat.summaryGeneration.model": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "%github.copilot.config.summaryGeneration.model%",
+						"scope": "machine-overridable"
+					},
+					"github.copilot.chat.externalOnly.enabled": {
+						"type": "boolean",
+						"default": false,
+						"markdownDescription": "%github.copilot.config.externalOnly.enabled%",
+						"scope": "machine-overridable"
+					},
+					"github.copilot.chat.externalOnly.defaultModel": {
+						"type": "string",
+						"default": "",
+						"markdownDescription": "%github.copilot.config.externalOnly.defaultModel%",
+						"scope": "machine-overridable"
+					},
 					"github.copilot.chat.setupTests.enabled": {
 						"type": "boolean",
 						"default": true,
